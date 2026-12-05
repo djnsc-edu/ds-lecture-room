@@ -23,7 +23,7 @@ export default function LoginPage({
         <h1>{ACADEMY} 강의실</h1>
         <p className="sub">수강생 전용입니다</p>
 
-        <input type="hidden" name="next" value={next ?? "/"} />
+        <input type="hidden" name="next" value={next ?? "/my"} />
 
         <div className="field">
           <label htmlFor="name">이름</label>

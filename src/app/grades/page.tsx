@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import SiteHeader from "../SiteHeader";
 import { requireStudent } from "@/lib/student";
 import { ATTENDANCE_LABEL, attendanceLine, studentReport, TASK_LABEL } from "@/lib/lms";
-import { fmtDate } from "@/lib/config";
+import { fmtDate, showAcademicFeatures } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "성적" };
@@ -12,6 +13,7 @@ export const metadata = { title: "성적" };
  * 시청률은 여기 없습니다 (복습용 사이트라 학생에게는 보여 주지 않음).
  */
 export default async function GradesPage() {
+  if (!showAcademicFeatures) redirect("/my");
   const me = await requireStudent("/grades");
   const { courses } = await studentReport(me);
 

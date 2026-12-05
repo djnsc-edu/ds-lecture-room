@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ACADEMY } from "@/lib/config";
+import { ACADEMY, showAcademicFeatures } from "@/lib/config";
 import { logout } from "./actions";
 
 export type HeaderTab = "home" | "courses" | "assignments" | "grades" | "notices" | "qna" | "orders" | null;
@@ -36,10 +36,10 @@ export default function SiteHeader({
         </Link>
 
         <nav className="navbar">
-          {student && tab("home", "/", "내 강의실")}
+          {student && tab("home", "/my", "내 강의실")}
           {tab("courses", "/courses", "강좌")}
-          {student && tab("assignments", "/assignments", "과제")}
-          {student && tab("grades", "/grades", "성적")}
+          {student && showAcademicFeatures && tab("assignments", "/assignments", "과제")}
+          {student && showAcademicFeatures && tab("grades", "/grades", "성적")}
           {tab("notices", "/notices", "공지")}
           {student && tab("qna", "/qna", "질문")}
           {student && tab("orders", "/orders", "결제내역")}
@@ -55,10 +55,7 @@ export default function SiteHeader({
               </form>
             </>
           ) : (
-            <>
-              <Link href="/signup" className="hide-sm">수강 신청</Link>
-              <Link href="/login" className="ghost-btn">들어가기</Link>
-            </>
+            <Link href="/login" className="ghost-btn">로그인</Link>
           )}
         </div>
       </div>

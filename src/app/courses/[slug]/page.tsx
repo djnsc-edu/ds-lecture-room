@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../SiteHeader";
 import { currentStudent } from "@/lib/student";
 import { db, type Attendance, type Course, type Lecture, type Material, type Session, type Task, type TaskSubmission } from "@/lib/supabase";
-import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, priceOf, won } from "@/lib/config";
+import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, priceOf, won, showAcademicFeatures } from "@/lib/config";
 import { scheduleLine, scheduleText } from "@/lib/catalog";
 import { ATTENDANCE_LABEL, TASK_LABEL, taskState } from "@/lib/lms";
 import { startEnroll } from "../actions";
@@ -21,8 +21,10 @@ export default async function CourseDetail({
   const me = await currentStudent();
 
   const { data: course } = await db.from("courses").select("*").eq("slug", slug).maybeSingle();
-  if (!course || (!course.is_published && !me)) notFound();
+  if (!course) notFound();
   const c = course as Course;
+  // 비로그인은 공개(is_public) 강좌만 볼 수 있습니다. 비공개 강좌는 주소로도 열리지 않습니다.
+  if (!me && !c.is_public) notFound();
 
   const [{ data: lectures }, { data: materials }, teacherRes, enrollRes, { data: sessions }, { data: tasks }] = await Promise.all([
     db.from("lectures").select("*").eq("course_id", c.id).order("lesson_no"),
@@ -69,6 +71,9 @@ export default async function CourseDetail({
     enrollment?.status === "active" &&
     (!enrollment.expires_at || new Date(enrollment.expires_at).getTime() > Date.now());
 
+  // 로그인 학생도 공개·공개됨·수강 중 중 하나가 아니면 열어 주지 않습니다.
+  if (me && !c.is_public && !c.is_published && !active) notFound();
+
   const totalMin = Math.round(list.reduce((s, l) => s + l.duration_sec, 0) / 60);
   const left = active ? daysLeft(enrollment?.expires_at ?? null) : null;
   // 온라인 수강신청·결제 금액 (안내용 tuition 과 별개 — priceOf 가 실제 결제 기준)
@@ -109,7 +114,7 @@ export default async function CourseDetail({
               </div>
             )}
 
-            {(sessionList.length > 0) && (
+            {showAcademicFeatures && sessionList.length > 0 && (
               <div className="panel">
                 <div className="panel-head">
                   <h2>수업 일정</h2>
@@ -150,7 +155,7 @@ export default async function CourseDetail({
               </div>
             )}
 
-            {me && taskList.length > 0 && (
+            {showAcademicFeatures && me && taskList.length > 0 && (
               <div className="panel">
                 <div className="panel-head">
                   <h2>과제</h2>
@@ -183,7 +188,7 @@ export default async function CourseDetail({
                   <div key={ui}>
                     {u.name && <div className="unit-head">{u.name}</div>}
                     {u.lectures.map((l) => {
-                  const open = active || l.is_preview;
+                  const open = active;
                   const inner = (
                     <>
                       <span className="lesson-no num">{l.lesson_no}</span>
@@ -195,12 +200,10 @@ export default async function CourseDetail({
                           <span className="num">{Math.round(l.duration_sec / 60)}분</span>
                         </span>
                       </span>
-                      {l.is_preview ? (
-                        <span className="badge b-new">맛보기</span>
-                      ) : open ? (
+                      {open ? (
                         <span className="badge b-done">시청 가능</span>
                       ) : (
-                        <span className="badge b-none">수강 전</span>
+                        <span className="badge b-none">🔒 수강 전</span>
                       )}
                     </>
                   );
@@ -219,20 +222,23 @@ export default async function CourseDetail({
               <div className="panel">
                 <div className="panel-head">
                   <h2>수업 자료</h2>
-                  <Link href={`/courses/${c.slug}/files`} className="btn-link">자료실 →</Link>
+                  {active && <Link href={`/courses/${c.slug}/files`} className="btn-link">자료실 →</Link>}
                 </div>
-                {files.map((f) => (
-                  <div key={f.id} className="lesson" style={{ gridTemplateColumns: "1fr auto" }}>
-                    <span className="lesson-title">{f.title}</span>
-                    {active ? (
+                {active ? (
+                  files.map((f) => (
+                    <div key={f.id} className="lesson" style={{ gridTemplateColumns: "1fr auto" }}>
+                      <span className="lesson-title">{f.title}</span>
                       <a className="ghost-btn" href={materialHref(f)} target="_blank" rel="noreferrer">
                         {materialLabel(f)} 열기
                       </a>
-                    ) : (
-                      <span className="badge b-none">수강 전</span>
-                    )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="lesson locked" style={{ gridTemplateColumns: "1fr auto" }}>
+                    <span className="lesson-title">수업 자료 {files.length}개</span>
+                    <span className="badge b-none">🔒 수강 후 이용</span>
                   </div>
-                ))}
+                )}
               </div>
             )}
           </div>
@@ -242,19 +248,19 @@ export default async function CourseDetail({
               <div className="panel-head"><h2>수강 안내</h2></div>
 
               <dl className="side-list">
-                {scheduleLine(c) && (
+                {showAcademicFeatures && scheduleLine(c) && (
                   <div className="kv">
                     <dt>현강 시간</dt>
                     <dd>{scheduleLine(c)}{c.room ? ` · ${c.room}` : ""}</dd>
                   </div>
                 )}
-                {c.start_date && (
+                {showAcademicFeatures && c.start_date && (
                   <div className="kv">
                     <dt>개강</dt>
                     <dd>{fmtDate(c.start_date)}</dd>
                   </div>
                 )}
-                {scheduleText(c) && (
+                {showAcademicFeatures && scheduleText(c) && (
                   <div className="kv">
                     <dt>수업 시간</dt>
                     <dd>{scheduleText(c)}</dd>

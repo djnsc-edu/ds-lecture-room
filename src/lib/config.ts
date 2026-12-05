@@ -87,6 +87,17 @@ export function priceOf(c: { price: number; sale_price: number | null; is_free: 
   return c.sale_price != null && c.sale_price < c.price ? c.sale_price : c.price;
 }
 
+/** 강좌 포인트 색. 없으면 브랜드색(--accent). 공개 메인 카드·공개 상세에서 씀. */
+export function courseAccent(c: { accent_color: string | null }) {
+  return c.accent_color && /^#[0-9a-fA-F]{6}$/.test(c.accent_color) ? c.accent_color : "var(--accent)";
+}
+
+/** 강좌 가격 한 줄 표기. 무료/정가/할인가. */
+export function priceLabel(c: { price: number; sale_price: number | null; is_free: boolean }) {
+  const p = priceOf(c);
+  return p === 0 ? "무료" : won(p);
+}
+
 export function daysLeft(expiresAt: string | null) {
   if (!expiresAt) return null;
   const ms = new Date(expiresAt).getTime() - Date.now();

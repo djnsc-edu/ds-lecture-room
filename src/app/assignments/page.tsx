@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import SiteHeader from "../SiteHeader";
 import { submitTask } from "./actions";
 import { requireStudent } from "@/lib/student";
 import { studentReport, TASK_LABEL } from "@/lib/lms";
-import { fmtBytes, fmtDateTime } from "@/lib/config";
+import { fmtBytes, fmtDateTime, showAcademicFeatures } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "과제" };
@@ -12,6 +13,7 @@ const ACCEPT = ".pdf,.png,.jpg,.jpeg,.gif,.webp,.hwp,.hwpx,.doc,.docx,.ppt,.pptx
 
 /** 내 과제 — 수강 중인 강좌의 과제를 강좌별로. 여기서 바로 제출합니다. */
 export default async function AssignmentsPage() {
+  if (!showAcademicFeatures) redirect("/my");
   const me = await requireStudent("/assignments");
   const report = await studentReport(me);
   const courses = report.courses.filter((c) => c.tasks.length > 0);

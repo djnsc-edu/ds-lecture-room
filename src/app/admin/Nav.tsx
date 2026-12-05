@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ACADEMY } from "@/lib/config";
+import { ACADEMY, showAcademicFeatures } from "@/lib/config";
 import { logout } from "@/app/actions";
 import { adminLabel, currentAdmin } from "@/lib/teacher";
 
@@ -33,11 +33,15 @@ const TABS: [AdminTab, string, string][] = [
 ];
 
 const OWNER_ONLY: AdminTab[] = ["orders", "teachers"];
+// 학사 기능(수업·출석/과제/성적). config.showAcademicFeatures 로 끈다.
+const ACADEMIC: AdminTab[] = ["sessions", "tasks", "exams"];
 
 /** 관리자 화면 공통 머리말. 누가 들어와 있는지, 원장인지 선생님인지 보여 줍니다. */
 export default async function Nav({ current, badge }: { current: AdminTab; badge?: number }) {
   const admin = await currentAdmin();
-  const tabs = TABS.filter(([key]) => !OWNER_ONLY.includes(key) || admin?.isOwner);
+  const tabs = TABS
+    .filter(([key]) => !OWNER_ONLY.includes(key) || admin?.isOwner)
+    .filter(([key]) => showAcademicFeatures || !ACADEMIC.includes(key));
 
   return (
     <header className="app-head">

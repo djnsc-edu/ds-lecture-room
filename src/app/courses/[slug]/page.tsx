@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../SiteHeader";
 import { currentStudent } from "@/lib/student";
 import { db, type Attendance, type Course, type Lecture, type Material, type Session, type Task, type TaskSubmission } from "@/lib/supabase";
-import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, won } from "@/lib/config";
+import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, priceOf, won } from "@/lib/config";
 import { scheduleLine, scheduleText } from "@/lib/catalog";
 import { ATTENDANCE_LABEL, TASK_LABEL, taskState } from "@/lib/lms";
+import { startEnroll } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,8 @@ export default async function CourseDetail({
 
   const totalMin = Math.round(list.reduce((s, l) => s + l.duration_sec, 0) / 60);
   const left = active ? daysLeft(enrollment?.expires_at ?? null) : null;
+  // 온라인 수강신청·결제 금액 (안내용 tuition 과 별개 — priceOf 가 실제 결제 기준)
+  const price = priceOf(c);
 
   return (
     <>
@@ -280,6 +283,21 @@ export default async function CourseDetail({
                   </div>
                 )}
                 <div className="kv">
+                  <dt>수강료</dt>
+                  <dd>
+                    {price === 0 ? (
+                      <b className="free">무료</b>
+                    ) : (
+                      <span className="price">
+                        {c.sale_price != null && c.sale_price < c.price && (
+                          <s className="num" style={{ color: "var(--muted)", fontWeight: 400, marginRight: 6 }}>{won(c.price)}</s>
+                        )}
+                        <b className="num">{won(price)}</b>
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="kv">
                   <dt>녹화 시청 기간</dt>
                   <dd className="num">{c.period_days}일</dd>
                 </div>
@@ -315,14 +333,18 @@ export default async function CourseDetail({
                       href={`/login?next=${encodeURIComponent(`/courses/${c.slug}`)}`}
                       className="btn block"
                     >
-                      로그인하기
+                      로그인하고 신청하기
                     </Link>
-                    <p className="hint">수강 코드는 선생님께 받으세요.</p>
+                    <p className="hint">처음이시면 <Link href="/signup" className="btn-link">수강 신청서 작성</Link></p>
                   </>
                 ) : (
-                  <p className="hint" style={{ marginTop: 0 }}>
-                    이 강좌는 선생님이 열어 드립니다. 보고 싶으면 선생님께 말씀해 주세요.
-                  </p>
+                  <form action={startEnroll}>
+                    <input type="hidden" name="slug" value={c.slug} />
+                    <button className="btn block" type="submit">
+                      {price === 0 ? "무료로 수강 신청" : `${won(price)} 결제하고 수강`}
+                    </button>
+                    <p className="hint">결제 후 바로 시청할 수 있습니다.</p>
+                  </form>
                 )}
               </div>
             </div>

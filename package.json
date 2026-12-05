@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@portone/browser-sdk": "^0.2.1",
     "@supabase/supabase-js": "^2.45.4",
     "@vimeo/player": "^2.24.0",
     "next": "^16.3.5",
+    "pg": "^8.23.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

@@ -296,6 +296,14 @@ function CourseFields({
         <input name="tuition_discount" inputMode="numeric" defaultValue={v(c?.tuition_discount)} placeholder="비우면 정가만" />
       </div>
       <div className="field">
+        <label>결제 금액 · 정가(원)</label>
+        <input name="price" inputMode="numeric" defaultValue={v(c?.price ?? 0)} placeholder="0이면 무료 수강" />
+      </div>
+      <div className="field">
+        <label>결제 금액 · 할인가(원)</label>
+        <input name="sale_price" inputMode="numeric" defaultValue={v(c?.sale_price)} placeholder="비우면 정가로 판매" />
+      </div>
+      <div className="field">
         <label>녹화 시청 기간(일)</label>
         <input name="period_days" type="number" min={1} defaultValue={c?.period_days ?? 90} />
       </div>
@@ -341,6 +349,9 @@ function CourseFields({
         </label>
         <label className="chk">
           <input type="checkbox" name="is_archived" defaultChecked={c?.is_archived ?? false} /> 지난 강좌 (녹화만 남음)
+        </label>
+        <label className="chk">
+          <input type="checkbox" name="is_free" defaultChecked={c?.is_free ?? false} /> 무료 수강 (결제 없이 바로)
         </label>
       </div>
     </>

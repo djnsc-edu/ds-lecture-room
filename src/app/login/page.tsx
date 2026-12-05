@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use } from "react";
 import { useActionState } from "react";
 import { login, type LoginState } from "./actions";
@@ -50,6 +51,10 @@ export default function LoginPage({
         <p className="login-foot">
           수강 코드는 선생님께 받으세요.
           <br />한 번 들어가면 30일간 유지됩니다.
+        </p>
+
+        <p className="login-foot">
+          처음이신가요? <Link href="/signup" className="btn-link">수강 신청하기</Link>
         </p>
       </form>
     </div>

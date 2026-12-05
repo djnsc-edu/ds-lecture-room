@@ -2,10 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db, type Teacher } from "@/lib/supabase";
+import { db, type Teacher, type Order } from "@/lib/supabase";
 import { setSession } from "@/lib/session";
 import { syncLectureToEnrollees } from "@/lib/access";
-import { cancelEnrollment, grantEnrollment } from "@/lib/enroll";
+import { cancelEnrollment, grantEnrollment, markRefunded } from "@/lib/enroll";
+import { cancelPayment, LIVE_PAYMENTS } from "@/lib/payments";
 import { ALLOWED_TYPES, MAX_FILE_BYTES, extOf, putFile, removeFile } from "@/lib/storage";
 import { ATTENDANCE_ORDER, newParentToken } from "@/lib/lms";
 import type { AttendanceStatus } from "@/lib/supabase";
@@ -220,6 +221,10 @@ function courseFields(formData: FormData) {
     capacity: intOrNull("capacity"),
     tuition: intOrNull("tuition"),
     tuition_discount: intOrNull("tuition_discount"),
+    // 온라인 수강신청·결제 금액 (실제 결제 기준). is_free 면 무료로 바로 수강.
+    price: Math.max(0, Math.round(num(formData.get("price"), 0))),
+    sale_price: intOrNull("sale_price"),
+    is_free: formData.get("is_free") === "on",
     sort_order: intOrNull("sort_order") ?? 0,
     // 현장 강의 시간표 — 요일 체크박스는 여러 값으로 옵니다
     days: formData.getAll("days").map(String).filter((d) => DAYS.includes(d)).join(",") || null,
@@ -979,4 +984,117 @@ export async function resetParentToken(formData: FormData) {
   if (!id || !(await mayTouchStudent(admin, id))) return;
   await db.from("students").update({ parent_token: newParentToken() }).eq("id", id);
   refresh("/admin/students");
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  결제 · 쿠폰 (매출은 학원 전체 정보라 원장만)
+// ════════════════════════════════════════════════════════════════════
+
+/** 계좌이체처럼 PG를 거치지 않은 입금을 손으로 확인 처리합니다. */
+export async function markPaidManually(formData: FormData) {
+  await requireOwner();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const { data } = await db.from("orders").select("*").eq("id", id).maybeSingle();
+  if (!data || data.status !== "pending") return;
+  const order = data as Order;
+
+  const { data: course } = await db
+    .from("courses")
+    .select("period_days")
+    .eq("id", order.course_id)
+    .maybeSingle();
+
+  await db
+    .from("orders")
+    .update({
+      status: "paid",
+      pg_provider: "manual",
+      pay_method: "직접 확인",
+      paid_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id);
+
+  await grantEnrollment({
+    studentId: order.student_id,
+    courseId: order.course_id,
+    periodDays: course?.period_days ?? 90,
+    source: "payment",
+    orderId: order.id,
+  });
+
+  refresh("/admin/orders", "/admin", "/");
+}
+
+/**
+ * 환불. 포트원으로 받은 결제는 PG 취소까지 같이 부릅니다.
+ * PG 취소가 실패하면 우리 DB도 건드리지 않습니다 — 기록이 실제와 어긋나지 않도록.
+ */
+export async function refundOrder(formData: FormData) {
+  await requireOwner();
+  const id = String(formData.get("id") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim() || "학생 요청";
+  if (!id) return;
+
+  const { data } = await db.from("orders").select("*").eq("id", id).maybeSingle();
+  if (!data || data.status !== "paid") return;
+  const order = data as Order;
+
+  if (order.pg_provider === "portone" && order.payment_id && LIVE_PAYMENTS) {
+    const r = await cancelPayment(order.payment_id, reason);
+    if (!r.ok) {
+      await db.from("orders").update({ fail_reason: r.message }).eq("id", order.id);
+      refresh("/admin/orders");
+      return;
+    }
+  }
+
+  await markRefunded(order, order.amount);
+  refresh("/admin/orders", "/admin", "/");
+}
+
+export async function cancelOrder(formData: FormData) {
+  await requireOwner();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await db
+    .from("orders")
+    .update({ status: "canceled", canceled_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "pending");
+  refresh("/admin/orders");
+}
+
+export async function addCoupon(formData: FormData) {
+  await requireOwner();
+  const code = String(formData.get("code") ?? "").trim().toUpperCase();
+  const value = Math.max(0, Math.round(num(formData.get("value"))));
+  if (!code || !value) return;
+
+  const { data: clash } = await db.from("coupons").select("id").eq("code", code).maybeSingle();
+  if (clash) return;
+
+  const maxUses = Math.round(num(formData.get("max_uses"), 0));
+
+  await db.from("coupons").insert({
+    code,
+    kind: String(formData.get("kind") ?? "percent") === "amount" ? "amount" : "percent",
+    value,
+    course_id: String(formData.get("course_id") ?? "") || null,
+    max_uses: maxUses > 0 ? maxUses : null,
+    expires_at: String(formData.get("expires_at") ?? "") || null,
+    active: true,
+  });
+  refresh("/admin/orders");
+}
+
+export async function toggleCoupon(formData: FormData) {
+  await requireOwner();
+  const id = String(formData.get("id") ?? "");
+  const active = String(formData.get("active") ?? "") === "true";
+  if (!id) return;
+  await db.from("coupons").update({ active: !active }).eq("id", id);
+  refresh("/admin/orders");
 }

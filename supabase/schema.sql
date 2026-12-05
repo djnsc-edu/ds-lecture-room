@@ -74,6 +74,10 @@ alter table courses add column if not exists days       text;   -- "월,수"
 alter table courses add column if not exists time_text  text;   -- "19:00~22:00"
 alter table courses add column if not exists start_date date;   -- 개강일
 alter table courses add column if not exists room       text;   -- 강의실
+-- 온라인 판매(수강신청·결제)용 금액. 안내용 tuition/tuition_discount 와 섞지 말 것 — 이쪽이 실제 결제 금액.
+alter table courses add column if not exists price      int not null default 0;  -- 정가(원)
+alter table courses add column if not exists sale_price int;                     -- 할인가. 없으면 정가로 판매
+alter table courses add column if not exists is_free    boolean not null default false;  -- 기존 수강생용 무료 강좌
 
 -- 강의 (수업 녹화 1회차 = 1행) ----------------------------------------
 create table if not exists lectures (
@@ -127,17 +131,63 @@ create table if not exists assignments (
 );
 alter table assignments add column if not exists source text not null default 'manual';
 
--- 수강: 강좌 단위. 선생님이 /admin/students 에서 열어 줍니다. -----------
+-- 수강: 강좌 단위. 선생님이 /admin/students 에서 열어 주거나, 학생이 결제하면 생깁니다. ---
 create table if not exists enrollments (
   id          uuid primary key default gen_random_uuid(),
   student_id  uuid not null references students(id) on delete cascade,
   course_id   uuid not null references courses(id) on delete cascade,
-  source      text not null default 'manual',
+  source      text not null default 'manual',  -- 'manual' | 'payment'
   status      text not null default 'active'  check (status in ('active', 'canceled', 'expired')),
   started_at  timestamptz not null default now(),
   expires_at  timestamptz,                     -- null이면 무기한
   created_at  timestamptz not null default now(),
   unique (student_id, course_id)
+);
+alter table enrollments add column if not exists order_id uuid;  -- 결제로 생긴 수강이면 주문 추적
+
+-- ════════════════════════════════════════════════════════════════════
+--  4. 결제 (2026-12 수강신청·결제 복원 — 포트원 V2)
+-- ════════════════════════════════════════════════════════════════════
+
+-- 주문: 학생이 강좌를 수강신청하면 pending 으로 생기고, 결제가 확인되면 paid 가 됩니다.
+create table if not exists orders (
+  id            uuid primary key default gen_random_uuid(),
+  order_no      text not null unique,          -- 가맹점 주문번호 (PG에 넘기는 값)
+  student_id    uuid not null references students(id) on delete cascade,
+  course_id     uuid not null references courses(id) on delete cascade,
+  course_title  text not null,                 -- 주문 당시 이름 (강좌명이 바뀌어도 영수증은 그대로)
+  list_price    int not null default 0,        -- 할인 전 금액
+  discount      int not null default 0,        -- 쿠폰 할인액
+  amount        int not null default 0,        -- 실제 결제 금액
+  coupon_code   text,
+  status        text not null default 'pending'
+                check (status in ('pending', 'paid', 'canceled', 'failed', 'refunded')),
+  pg_provider   text,                          -- 'portone' | 'test'
+  payment_id    text,                          -- 포트원 paymentId
+  pay_method    text,                          -- 카드, 계좌이체 …
+  receipt_url   text,
+  fail_reason   text,
+  refund_amount int not null default 0,
+  paid_at       timestamptz,
+  canceled_at   timestamptz,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index if not exists orders_student_idx on orders (student_id);
+create index if not exists orders_status_idx  on orders (status);
+
+-- 쿠폰: 결제 금액을 서버가 다시 계산할 때만 적용됩니다.
+create table if not exists coupons (
+  id          uuid primary key default gen_random_uuid(),
+  code        text not null unique,
+  kind        text not null default 'percent' check (kind in ('percent', 'amount')),
+  value       int not null,                    -- percent면 %, amount면 원
+  course_id   uuid references courses(id) on delete cascade,  -- null이면 전 강좌
+  max_uses    int,                             -- null이면 무제한
+  used_count  int not null default 0,
+  expires_at  date,
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
 );
 
 -- ════════════════════════════════════════════════════════════════════
@@ -328,6 +378,8 @@ alter table lectures       enable row level security;
 alter table materials      enable row level security;
 alter table assignments    enable row level security;
 alter table enrollments    enable row level security;
+alter table orders         enable row level security;
+alter table coupons        enable row level security;
 alter table progress       enable row level security;
 alter table quizzes        enable row level security;
 alter table quiz_questions enable row level security;

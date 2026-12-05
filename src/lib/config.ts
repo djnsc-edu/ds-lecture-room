@@ -60,9 +60,15 @@ export function fmtBytes(n: number) {
   return `${(n / (1024 * 1024)).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)}MB`;
 }
 
-/** 480000 → "480,000원" (수강료 안내용) */
+/** 480000 → "480,000원" */
 export function won(n: number) {
   return `${Math.round(n || 0).toLocaleString("ko-KR")}원`;
+}
+
+/** 강좌의 실제 판매가 — 할인가가 있으면 그쪽을 씁니다. 결제 금액의 기준. */
+export function priceOf(c: { price: number; sale_price: number | null; is_free: boolean }) {
+  if (c.is_free) return 0;
+  return c.sale_price != null && c.sale_price < c.price ? c.sale_price : c.price;
 }
 
 export function daysLeft(expiresAt: string | null) {
@@ -70,3 +76,11 @@ export function daysLeft(expiresAt: string | null) {
   const ms = new Date(expiresAt).getTime() - Date.now();
   return Math.ceil(ms / 86400000);
 }
+
+export const ORDER_LABEL: Record<string, string> = {
+  pending: "결제 대기",
+  paid: "결제 완료",
+  canceled: "결제 취소",
+  failed: "결제 실패",
+  refunded: "환불 완료",
+};

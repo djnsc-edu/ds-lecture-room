@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ACADEMY } from "@/lib/config";
 import { logout } from "./actions";
 
-export type HeaderTab = "home" | "courses" | "assignments" | "grades" | "notices" | "qna" | null;
+export type HeaderTab = "home" | "courses" | "assignments" | "grades" | "notices" | "qna" | "orders" | null;
 
 /**
  * 학생 화면 공통 머리말.
@@ -42,6 +42,7 @@ export default function SiteHeader({
           {student && tab("grades", "/grades", "성적")}
           {tab("notices", "/notices", "공지")}
           {student && tab("qna", "/qna", "질문")}
+          {student && tab("orders", "/orders", "결제내역")}
         </nav>
 
         <div className="head-right">
@@ -54,7 +55,10 @@ export default function SiteHeader({
               </form>
             </>
           ) : (
-            <Link href="/login" className="ghost-btn">들어가기</Link>
+            <>
+              <Link href="/signup" className="hide-sm">수강 신청</Link>
+              <Link href="/login" className="ghost-btn">들어가기</Link>
+            </>
           )}
         </div>
       </div>

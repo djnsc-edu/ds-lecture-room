@@ -14,6 +14,7 @@ export type AdminTab =
   | "exams"
   | "notices"
   | "qna"
+  | "orders"
   | "teachers";
 
 const TABS: [AdminTab, string, string][] = [
@@ -27,13 +28,16 @@ const TABS: [AdminTab, string, string][] = [
   ["exams", "/admin/exams", "성적"],
   ["notices", "/admin/notices", "공지"],
   ["qna", "/admin/qna", "질문"],
+  ["orders", "/admin/orders", "주문·결제"], // 원장만
   ["teachers", "/admin/teachers", "선생님"], // 원장만
 ];
+
+const OWNER_ONLY: AdminTab[] = ["orders", "teachers"];
 
 /** 관리자 화면 공통 머리말. 누가 들어와 있는지, 원장인지 선생님인지 보여 줍니다. */
 export default async function Nav({ current, badge }: { current: AdminTab; badge?: number }) {
   const admin = await currentAdmin();
-  const tabs = TABS.filter(([key]) => key !== "teachers" || admin?.isOwner);
+  const tabs = TABS.filter(([key]) => !OWNER_ONLY.includes(key) || admin?.isOwner);
 
   return (
     <header className="app-head">

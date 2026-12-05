@@ -115,6 +115,13 @@ export type Course = {
   /** 개강일 YYYY-MM-DD */
   start_date: string | null;
   room: string | null;
+  // ── 온라인 판매(수강신청·결제) 금액. 안내용 tuition 과 섞지 말 것 — 이쪽이 실제 결제 금액 ──
+  /** 정가(원) */
+  price: number;
+  /** 할인가. 없으면 정가로 판매 */
+  sale_price: number | null;
+  /** 기존 수강생용 무료 강좌 */
+  is_free: boolean;
   created_at: string;
 };
 
@@ -156,10 +163,54 @@ export type Enrollment = {
   id: string;
   student_id: string;
   course_id: string;
-  source: "manual";
+  /** manual = 선생님이 열어 줌, payment = 학생이 결제 */
+  source: "manual" | "payment";
+  /** 결제로 생긴 수강이면 주문 추적 */
+  order_id: string | null;
   status: "active" | "canceled" | "expired";
   started_at: string;
   expires_at: string | null;
+};
+
+export type OrderStatus = "pending" | "paid" | "canceled" | "failed" | "refunded";
+
+export type Order = {
+  id: string;
+  /** 가맹점 주문번호 (PG에 넘기는 값) */
+  order_no: string;
+  student_id: string;
+  course_id: string;
+  /** 주문 당시 강좌명 (강좌명이 바뀌어도 영수증은 그대로) */
+  course_title: string;
+  list_price: number;
+  discount: number;
+  amount: number;
+  coupon_code: string | null;
+  status: OrderStatus;
+  pg_provider: string | null;
+  payment_id: string | null;
+  pay_method: string | null;
+  receipt_url: string | null;
+  fail_reason: string | null;
+  refund_amount: number;
+  paid_at: string | null;
+  canceled_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Coupon = {
+  id: string;
+  code: string;
+  kind: "percent" | "amount";
+  value: number;
+  /** null 이면 전 강좌 */
+  course_id: string | null;
+  max_uses: number | null;
+  used_count: number;
+  expires_at: string | null;
+  active: boolean;
+  created_at: string;
 };
 
 export type Session = {

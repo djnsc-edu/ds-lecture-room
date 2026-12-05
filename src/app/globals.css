@@ -656,3 +656,34 @@ a.file:hover { background: var(--surface-2); }
   font-family: "IBM Plex Mono", monospace; font-size: 13px;
   background: var(--surface-2); padding: 1px 5px; border-radius: 4px;
 }
+
+/* 수강신청 · 결제 (2026-12 복원) -------------------------------------- */
+.price { display: flex; align-items: baseline; gap: 6px; }
+.price s { font-size: 14px; color: var(--muted); }
+.price b { font-size: 18px; }
+.free { color: var(--accent); font-weight: 600; }
+.kv.total { border-top: 1px solid var(--line-strong); }
+.kv.total dt { color: var(--ink); font-weight: 600; }
+.kv.total dd { font-size: 19.5px; font-weight: 700; color: var(--accent); }
+.coupon-row { display: flex; gap: 8px; padding: 14px 18px 8px; }
+.coupon-row input {
+  flex: 1; padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--paper); font-size: 15.5px; color: var(--ink); font-family: inherit;
+}
+.testnote {
+  margin: 0 0 12px; padding: 11px 13px; border-radius: 8px;
+  background: var(--warn-soft); color: var(--warn);
+  font-size: 14.5px; line-height: 1.7;
+}
+.done-banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 16px 18px; border-radius: var(--radius);
+  background: var(--accent-soft); color: var(--ink-2); font-size: 15.5px;
+}
+.done-banner b { color: var(--accent); font-size: 17px; }
+.done-banner .btn { margin-left: auto; }
+.order-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+}
+.order-row:last-child { border-bottom: none; }

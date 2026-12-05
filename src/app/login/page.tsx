@@ -1,62 +1,42 @@
-"use client";
-
 import Link from "next/link";
-import { use } from "react";
-import { useActionState } from "react";
-import { login, type LoginState } from "./actions";
+import GoogleButton from "../GoogleButton";
 import { ACADEMY } from "@/lib/config";
 
-const initial: LoginState = { error: "" };
+const ERR: Record<string, string> = {
+  google: "Google 로그인에 실패했습니다. 다시 시도해 주세요.",
+  inactive: "현재 수강 중이 아닙니다. 선생님께 문의해 주세요.",
+  toomany: "수강 코드 확인 횟수를 초과했습니다. 잠시 후 다시 시도해 주세요.",
+};
 
-export default function LoginPage({
+/** 주 로그인 — Google. 수강 코드 로그인은 /login/code 로. */
+export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; e?: string }>;
 }) {
-  const { next } = use(searchParams);
-  const [state, formAction, pending] = useActionState(login, initial);
+  const { next, e } = await searchParams;
+  const codeHref = `/login/code${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   return (
     <div className="login-wrap">
-      <form className="login-card" action={formAction}>
+      <div className="login-card">
         <img src="/logo.png" alt="" className="login-logo" width={131} height={72} />
         <h1>{ACADEMY} 강의실</h1>
-        <p className="sub">수강생 전용입니다</p>
+        <p className="sub">로그인하고 시작하세요</p>
 
-        <input type="hidden" name="next" value={next ?? "/my"} />
+        {e && ERR[e] && <p className="err" style={{ padding: "4px 0 10px" }}>{ERR[e]}</p>}
 
-        <div className="field">
-          <label htmlFor="name">이름</label>
-          <input id="name" name="name" autoComplete="name" required />
-        </div>
+        <GoogleButton next={next} />
 
-        <div className="field">
-          <label htmlFor="code">수강 코드 (6자리)</label>
-          <input
-            id="code"
-            name="code"
-            inputMode="numeric"
-            maxLength={6}
-            autoComplete="off"
-            required
-          />
-        </div>
+        <div className="or-line"><span>또는</span></div>
 
-        {state.error && <p className="err" style={{ padding: "4px 0 0" }}>{state.error}</p>}
-
-        <button className="btn block" type="submit" disabled={pending}>
-          {pending ? "확인 중…" : "들어가기"}
-        </button>
+        <Link href={codeHref} className="btn block ghost">수강 코드로 로그인</Link>
 
         <p className="login-foot">
-          수강 코드는 선생님께 받으세요.
-          <br />한 번 들어가면 30일간 유지됩니다.
+          처음이시면 Google로 로그인하면 바로 시작할 수 있어요.
+          <br />이미 수강 중이면 다음 화면에서 수강 코드를 한 번만 입력합니다.
         </p>
-
-        <p className="login-foot">
-          처음이신가요? <Link href="/signup" className="btn-link">수강 신청하기</Link>
-        </p>
-      </form>
+      </div>
     </div>
   );
 }

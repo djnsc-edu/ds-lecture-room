@@ -33,9 +33,13 @@ create table if not exists students (
   created_at   timestamptz not null default now()
 );
 
--- 학부모 안내에 필요한 최소 정보. 이메일 회원가입은 없습니다.
+-- 학부모 안내에 필요한 최소 정보.
 alter table students add column if not exists phone        text;
 alter table students add column if not exists parent_phone text;
+-- 공개 온라인 플랫폼 (2026-12). Google 로그인 이메일 연결 + 학생 유형. 공유 DB라 추가만 한다.
+alter table students add column if not exists email        text;     -- Google 로그인 연결 이메일 (한 학생당 하나)
+alter table students add column if not exists student_type text not null default 'live';  -- 'live'(현강) | 'online'(온라인 전용)
+create unique index if not exists students_email_idx on students (email) where email is not null;
 
 -- ════════════════════════════════════════════════════════════════════
 --  2. 강좌 · 강의

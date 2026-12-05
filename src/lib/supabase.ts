@@ -72,6 +72,10 @@ export type Student = {
   note: string | null;
   phone: string | null;
   parent_phone: string | null;
+  /** Google 로그인 연결 이메일. 한 학생당 하나, 한 이메일당 한 학생 */
+  email: string | null;
+  /** live = 현강생(복습용), online = 온라인 전용(결제 수강) */
+  student_type: "live" | "online";
 };
 
 export type Course = {

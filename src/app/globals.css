@@ -728,3 +728,15 @@ a.file:hover { background: var(--surface-2); }
 
 @media (max-width: 880px) { .pub-cards { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .pub-cards { grid-template-columns: 1fr; } }
+
+/* 로그인 · Google · 연결 (2026-12) ----------------------------------- */
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.google-btn { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; }
+.btn.google-btn:hover:not(:disabled) { background: var(--surface-2); }
+.btn.google-btn:disabled { opacity: 0.55; cursor: default; }
+.or-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 16px 0; }
+.or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.wide-card { max-width: 420px; text-align: center; }
+.link-block { text-align: left; }
+.link-q { font-weight: 600; margin: 2px 0 10px; }

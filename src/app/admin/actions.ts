@@ -8,6 +8,7 @@ import { syncLectureToEnrollees } from "@/lib/access";
 import { cancelEnrollment, grantEnrollment, markRefunded } from "@/lib/enroll";
 import { cancelPayment, LIVE_PAYMENTS } from "@/lib/payments";
 import { ALLOWED_TYPES, MAX_FILE_BYTES, extOf, putFile, removeFile } from "@/lib/storage";
+import { autoThumbnail } from "@/lib/video";
 import { ATTENDANCE_ORDER, newParentToken } from "@/lib/lms";
 import type { AttendanceStatus } from "@/lib/supabase";
 import {
@@ -296,13 +297,28 @@ export async function updateCourse(formData: FormData) {
 //  강의
 // ════════════════════════════════════════════════════════════════════
 
+const THUMB_EXT = ["png", "jpg", "jpeg", "webp", "gif"];
+/** 직접 올린 썸네일 이미지를 저장하고 회차에 연결합니다. 올린 게 없으면 false(자동 썸네일 유지). */
+async function saveThumbnailUpload(lectureId: string, file: FormDataEntryValue | null): Promise<boolean> {
+  if (!file || typeof file === "string" || file.size === 0) return false;
+  const ext = extOf(file.name);
+  if (!THUMB_EXT.includes(ext) || file.size > MAX_FILE_BYTES) return false;
+  const { data: cur } = await db.from("lectures").select("thumbnail_path").eq("id", lectureId).maybeSingle();
+  if (cur?.thumbnail_path) { try { await removeFile(cur.thumbnail_path); } catch {} }
+  const token = Math.random().toString(36).slice(2, 8);
+  const path = `thumbnails/${lectureId}/${token}.${ext}`;
+  await putFile(path, new Uint8Array(await file.arrayBuffer()), ALLOWED_TYPES[ext] ?? "image/jpeg");
+  await db.from("lectures").update({ thumbnail_path: path, thumbnail_url: `/api/thumb/${lectureId}` }).eq("id", lectureId);
+  return true;
+}
+
 export async function addLecture(formData: FormData) {
   const admin = await requireAdmin();
   const lesson_no = Number(formData.get("lesson_no")) || 1;
   const title = String(formData.get("title") ?? "").trim();
   const lesson_date = String(formData.get("lesson_date") ?? "");
   const video = parseVideo(String(formData.get("vimeo_id") ?? ""));
-  const duration_sec = Math.round((Number(formData.get("duration_min")) || 50) * 60);
+  let duration_sec = Math.round((Number(formData.get("duration_min")) || 50) * 60);
   const due_date = String(formData.get("due_date") ?? "") || null;
   const course_id = String(formData.get("course_id") ?? "") || null;
   const studentIds = formData.getAll("students").map(String).filter(Boolean);
@@ -310,6 +326,10 @@ export async function addLecture(formData: FormData) {
   if (!title || !lesson_date || !video) return;
   // 선생님은 자기 강좌에만 회차를 넣을 수 있습니다. 강좌 없는 회차는 원장만.
   if (!courseInScope(await adminScope(admin), course_id)) return;
+
+  // 썸네일·길이 자동 수집. Vimeo 는 oEmbed 길이를 우선합니다(YouTube 길이는 직접 입력).
+  const auto = await autoThumbnail(video.source, video.id);
+  if (video.source === "vimeo" && auto.durationSec) duration_sec = auto.durationSec;
 
   const { data: lecture } = await db
     .from("lectures")
@@ -324,9 +344,13 @@ export async function addLecture(formData: FormData) {
       is_preview: formData.get("is_preview") === "on",
       summary: String(formData.get("summary") ?? "").trim() || null,
       unit: String(formData.get("unit") ?? "").trim().slice(0, 40) || null,
+      thumbnail_url: auto.thumbnail,
     })
     .select("id")
     .single();
+
+  // 직접 올린 썸네일이 있으면 자동 썸네일을 덮어씁니다.
+  if (lecture) await saveThumbnailUpload(lecture.id, formData.get("thumbnail_file"));
 
   if (lecture && studentIds.length) {
     await db.from("assignments").insert(
@@ -388,9 +412,15 @@ export async function updateLecture(formData: FormData) {
     if (!video) return; // 알아볼 수 없는 링크면 아무것도 바꾸지 않습니다
     patch.source = video.source;
     patch.vimeo_id = video.id;
+    // 링크를 바꾸면 자동 썸네일을 새로 가져옵니다(직접 올린 썸네일이 있으면 아래서 덮어씀).
+    const auto = await autoThumbnail(video.source, video.id);
+    patch.thumbnail_url = auto.thumbnail;
+    if (video.source === "vimeo" && auto.durationSec && !(duration_min > 0)) patch.duration_sec = auto.durationSec;
   }
 
   await db.from("lectures").update(patch).eq("id", id);
+  // 직접 올린 썸네일이 있으면 덮어씁니다.
+  await saveThumbnailUpload(id, formData.get("thumbnail_file"));
 
   if (typeof patch.course_id === "string") {
     await syncLectureToEnrollees(id, patch.course_id);

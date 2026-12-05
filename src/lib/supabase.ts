@@ -149,6 +149,10 @@ export type Lecture = {
   course_id: string | null;
   is_preview: boolean;
   summary: string | null;
+  /** 영상 썸네일 URL. 외부(YouTube/Vimeo) 또는 /api/thumb/<id>. 없으면 회색 칸 */
+  thumbnail_url: string | null;
+  /** 직접 올린 썸네일의 버킷 경로 */
+  thumbnail_path: string | null;
 };
 
 export type Material = {

@@ -26,12 +26,13 @@ export default async function PublicHome() {
 
   const teacherName = new Map<string, string>();
   const lectureCount = new Map<string, number>();
-  let recent: { id: string; title: string; lesson_date: string; duration_sec: number; slug: string }[] = [];
+  const courseThumb = new Map<string, string>();
+  let recent: { id: string; title: string; lesson_date: string; duration_sec: number; slug: string; thumbnail: string | null }[] = [];
 
   if (courseIds.length) {
     const slugOf = new Map(courses.map((c) => [c.id, c.slug]));
     const [{ data: lecs }, { data: ts }] = await Promise.all([
-      db.from("lectures").select("id, title, lesson_date, duration_sec, course_id, is_preview").in("course_id", courseIds),
+      db.from("lectures").select("id, title, lesson_date, duration_sec, course_id, is_preview, thumbnail_url").in("course_id", courseIds),
       (() => {
         const teacherIds = [...new Set(courses.map((c) => c.teacher_id).filter(Boolean))] as string[];
         return teacherIds.length
@@ -41,14 +42,18 @@ export default async function PublicHome() {
     ]);
     (ts ?? []).forEach((t: { id: string; name: string }) => teacherName.set(t.id, t.name));
 
-    const lectures = (lecs ?? []) as { id: string; title: string; lesson_date: string; duration_sec: number; course_id: string; is_preview: boolean }[];
-    lectures.forEach((l) => lectureCount.set(l.course_id, (lectureCount.get(l.course_id) ?? 0) + 1));
+    const lectures = (lecs ?? []) as { id: string; title: string; lesson_date: string; duration_sec: number; course_id: string; is_preview: boolean; thumbnail_url: string | null }[];
+    lectures.forEach((l) => {
+      lectureCount.set(l.course_id, (lectureCount.get(l.course_id) ?? 0) + 1);
+      // 강좌 카드 대표 썸네일 — 맛보기 아닌 회차의 첫 썸네일
+      if (!l.is_preview && l.thumbnail_url && !courseThumb.has(l.course_id)) courseThumb.set(l.course_id, l.thumbnail_url);
+    });
     // 새로 올라온 수업 — 맛보기 제외, 최근 수업일 순 6개
     recent = lectures
       .filter((l) => !l.is_preview)
       .sort((a, b) => b.lesson_date.localeCompare(a.lesson_date))
       .slice(0, 6)
-      .map((l) => ({ id: l.id, title: l.title, lesson_date: l.lesson_date, duration_sec: l.duration_sec, slug: slugOf.get(l.course_id) ?? "" }));
+      .map((l) => ({ id: l.id, title: l.title, lesson_date: l.lesson_date, duration_sec: l.duration_sec, slug: slugOf.get(l.course_id) ?? "", thumbnail: l.thumbnail_url }));
   }
 
   return (
@@ -82,6 +87,7 @@ export default async function PublicHome() {
                   course={c}
                   teacher={c.teacher_id ? teacherName.get(c.teacher_id) ?? null : null}
                   lectureCount={lectureCount.get(c.id) ?? 0}
+                  thumbnail={courseThumb.get(c.id) ?? null}
                 />
               ))}
             </div>
@@ -96,7 +102,10 @@ export default async function PublicHome() {
             </div>
             <div className="panel">
               {recent.map((l) => (
-                <Link key={l.id} href={`/courses/${l.slug}`} className="lesson" style={{ gridTemplateColumns: "96px 1fr auto" }}>
+                <Link key={l.id} href={`/courses/${l.slug}`} className="lesson" style={{ gridTemplateColumns: "72px 96px 1fr auto" }}>
+                  <span className="thumb-sm">
+                    {l.thumbnail ? <img src={l.thumbnail} alt="" /> : <span className="pub-thumb-empty" aria-hidden />}
+                  </span>
                   <span className="lesson-meta num">{fmtDate(l.lesson_date)}</span>
                   <span className="lesson-title">{l.title}</span>
                   <span className="lesson-meta">

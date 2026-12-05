@@ -103,6 +103,9 @@ create table if not exists lectures (
 alter table lectures add column if not exists course_id  uuid references courses(id) on delete set null;
 alter table lectures add column if not exists is_preview boolean not null default false;
 alter table lectures add column if not exists summary    text;
+-- 영상 썸네일 (2026-12). 공유 DB라 추가만. thumbnail_url 은 외부 URL(YouTube/Vimeo) 또는 /api/thumb/<id>.
+alter table lectures add column if not exists thumbnail_url  text;
+alter table lectures add column if not exists thumbnail_path text;  -- 직접 올린 썸네일의 버킷 경로
 
 -- 수업 자료 (PDF·링크) ------------------------------------------------
 create table if not exists materials (

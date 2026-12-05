@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../SiteHeader";
 import { currentStudent } from "@/lib/student";
 import { db, type Attendance, type Course, type Lecture, type Material, type Session, type Task, type TaskSubmission } from "@/lib/supabase";
-import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, priceOf, won, showAcademicFeatures } from "@/lib/config";
+import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, priceOf, won, showAcademicFeatures, COMPLETE_THRESHOLD } from "@/lib/config";
 import { scheduleLine, scheduleText } from "@/lib/catalog";
 import { ATTENDANCE_LABEL, TASK_LABEL, taskState } from "@/lib/lms";
 import { startEnroll } from "../actions";
@@ -53,6 +53,11 @@ export default async function CourseDetail({
   ]);
   const attBySession = new Map(((myAtt ?? []) as Attendance[]).map((a) => [a.session_id, a]));
   const subByTask = new Map(((mySubs ?? []) as TaskSubmission[]).map((s) => [s.task_id, s]));
+  // 내 시청 기록 — 회차 목록에 시청 상태(이어보기/완료/미시청)를 보여 줍니다. 시청률 숫자는 학생에게 안 보입니다.
+  const { data: myProg } = me && list.length
+    ? await db.from("progress").select("lecture_id, watched_sec").eq("student_id", me.id).in("lecture_id", list.map((l) => l.id))
+    : { data: [] };
+  const watchedOf = new Map(((myProg ?? []) as { lecture_id: string; watched_sec: number }[]).map((p) => [p.lecture_id, p.watched_sec]));
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = sessionList.filter((s) => s.session_date >= today).slice(0, 4);
   const past = sessionList.filter((s) => s.session_date < today);
@@ -189,8 +194,16 @@ export default async function CourseDetail({
                     {u.name && <div className="unit-head">{u.name}</div>}
                     {u.lectures.map((l) => {
                   const open = active;
+                  const watched = watchedOf.get(l.id) ?? 0;
+                  const done = l.duration_sec > 0 && watched >= l.duration_sec * COMPLETE_THRESHOLD;
+                  const [statusLabel, statusClass] = done
+                    ? ["완료", "b-done"]
+                    : watched > 0 ? ["이어보기", "b-new"] : ["미시청", "b-none"];
                   const inner = (
                     <>
+                      <span className="thumb-sm">
+                        {l.thumbnail_url ? <img src={l.thumbnail_url} alt="" /> : <span className="pub-thumb-empty" aria-hidden />}
+                      </span>
                       <span className="lesson-no num">{l.lesson_no}</span>
                       <span>
                         <span className="lesson-title">{l.title}</span>
@@ -201,16 +214,16 @@ export default async function CourseDetail({
                         </span>
                       </span>
                       {open ? (
-                        <span className="badge b-done">시청 가능</span>
+                        <span className={`badge ${statusClass}`}>{statusLabel}</span>
                       ) : (
                         <span className="badge b-none">🔒 수강 전</span>
                       )}
                     </>
                   );
                   return open && me ? (
-                    <Link key={l.id} href={`/lecture/${l.id}`} className="lesson">{inner}</Link>
+                    <Link key={l.id} href={`/lecture/${l.id}`} className="lesson" style={{ gridTemplateColumns: "64px 34px 1fr auto" }}>{inner}</Link>
                   ) : (
-                    <div key={l.id} className="lesson locked">{inner}</div>
+                    <div key={l.id} className="lesson locked" style={{ gridTemplateColumns: "64px 34px 1fr auto" }}>{inner}</div>
                   );
                     })}
                   </div>

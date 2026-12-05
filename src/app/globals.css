@@ -740,3 +740,8 @@ a.file:hover { background: var(--surface-2); }
 .wide-card { max-width: 420px; text-align: center; }
 .link-block { text-align: left; }
 .link-q { font-weight: 600; margin: 2px 0 10px; }
+
+/* 영상 썸네일 (2026-12) ---------------------------------------------- */
+.thumb-sm { display: block; width: 64px; height: 36px; border-radius: 6px; overflow: hidden; background: var(--surface-2); align-self: center; }
+.thumb-sm img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-sm .pub-thumb-empty { width: 100%; height: 100%; }

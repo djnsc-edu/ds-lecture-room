@@ -135,6 +135,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
               <div className="field">
                 <label htmlFor="duration_min">길이 (분)</label>
                 <input id="duration_min" name="duration_min" type="number" min={1} defaultValue={50} required />
+                <span className="ask-hint">Vimeo 는 저장 시 자동으로 채워집니다</span>
+              </div>
+              <div className="field">
+                <label htmlFor="thumbnail_file">썸네일 직접 올리기 (선택)</label>
+                <input id="thumbnail_file" name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <span className="ask-hint">비우면 YouTube·Vimeo 썸네일을 자동으로 씁니다</span>
               </div>
               <div className="field">
                 <label htmlFor="unit">단원 (선택)</label>
@@ -282,6 +288,11 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
                             min={1}
                             defaultValue={Math.round(l.duration_sec / 60)}
                           />
+                        </div>
+                        <div className="field">
+                          <label>썸네일 바꾸기 (선택)</label>
+                          <input name="thumbnail_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                          <span className="ask-hint">{l.thumbnail_url ? "지금 썸네일 있음" : "자동 썸네일 사용 중"}</span>
                         </div>
                         <div className="field">
                           <label>단원</label>

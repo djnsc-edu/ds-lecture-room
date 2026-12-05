@@ -77,7 +77,7 @@ export type OpenedFile =
  * 자격이 확인된 요청에 파일을 내줍니다.
  * Supabase 면 몇 분짜리 서명 주소로 보내고, 로컬이면 파일 내용을 그대로 돌려줍니다.
  */
-export async function openFile(path: string, downloadName: string): Promise<OpenedFile | null> {
+export async function openFile(path: string, downloadName: string, inline = false): Promise<OpenedFile | null> {
   if (!USING_SUPABASE) {
     try {
       const body = await readFile(join(LOCAL_DIR, path));
@@ -86,9 +86,10 @@ export async function openFile(path: string, downloadName: string): Promise<Open
       return null;
     }
   }
+  // inline(썸네일 같은 이미지)은 다운로드 강제 없이 서명 주소만. 자료 내려받기는 download 로 파일명을 붙입니다.
   const { data, error } = await db.storage
     .from(BUCKET)
-    .createSignedUrl(path, SIGNED_URL_SECONDS, { download: downloadName });
+    .createSignedUrl(path, SIGNED_URL_SECONDS, inline ? {} : { download: downloadName });
   if (error || !data?.signedUrl) return null;
   return { kind: "redirect", url: data.signedUrl };
 }

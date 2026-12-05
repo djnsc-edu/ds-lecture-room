@@ -66,6 +66,7 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
       note,
       access_code,
       active: true,
+      student_type: "online",
     })
     .select("id")
     .single();

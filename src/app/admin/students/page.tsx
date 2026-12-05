@@ -5,6 +5,7 @@ import {
   resetParentToken,
   addStudent,
   toggleStudent,
+  setStudentType,
   resetCode,
   grantCourse,
   revokeCourse,
@@ -112,10 +113,20 @@ export default async function StudentsPage() {
                     <span className="cell c-done" style={{ minWidth: 68, letterSpacing: "0.08em" }}>
                       {s.access_code}
                     </span>
+                    <span className={s.student_type === "online" ? "badge b-new" : "badge b-none"}>
+                      {s.student_type === "online" ? "온라인" : "현강생"}
+                    </span>
                     <span className={s.active ? "badge b-done" : "badge b-none"}>
                       {s.active ? "수강 중" : "종료"}
                     </span>
                     <div className="row-actions">
+                      <form action={setStudentType}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <input type="hidden" name="type" value={s.student_type === "online" ? "live" : "online"} />
+                        <button className="ghost-btn" type="submit">
+                          {s.student_type === "online" ? "현강생으로" : "온라인으로"}
+                        </button>
+                      </form>
                       <form action={resetCode}>
                         <input type="hidden" name="id" value={s.id} />
                         <button className="ghost-btn" type="submit">코드 재발급</button>

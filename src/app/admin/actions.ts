@@ -153,6 +153,16 @@ export async function toggleStudent(formData: FormData) {
   refresh("/admin/students");
 }
 
+/** 학생 유형(현강생 live / 온라인 전용 online) 변경. 덜 본 학생·알림 대상이 달라집니다. */
+export async function setStudentType(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const type = String(formData.get("type") ?? "") === "online" ? "online" : "live";
+  if (!id || !(await mayTouchStudent(admin, id))) return;
+  await db.from("students").update({ student_type: type }).eq("id", id);
+  refresh("/admin/students", "/admin");
+}
+
 export async function resetCode(formData: FormData) {
   const admin = await requireAdmin();
   const id = String(formData.get("id") ?? "");

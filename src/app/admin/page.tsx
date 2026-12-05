@@ -30,10 +30,12 @@ export default async function AdminHome() {
     courseIds.length ? pageAll<{ student_id: string; course_id: string; status: string; expires_at: string | null }>(() => db.from("enrollments").select("student_id, course_id, status, expires_at").in("course_id", courseIds)) : Promise.resolve([]),
     pageAll<{ id: string; lecture_id: string | null }>(() => db.from("questions").select("id, lecture_id").is("answer", null)),
     db.from("teachers").select("id, name"),
-    pageAll<{ id: string; active: boolean }>(() => db.from("students").select("id, active").eq("active", true)),
+    pageAll<{ id: string; active: boolean; student_type: string }>(() => db.from("students").select("id, active, student_type").eq("active", true)),
   ]);
   const teacherName = new Map(((teachers.data ?? []) as Pick<Teacher, "id" | "name">[]).map((t) => [t.id, t.name]));
   const activeStudent = new Set(students.filter((s) => !visible || visible.has(s.id)).map((s) => s.id));
+  // "덜 본 학생"·알림은 온라인 전용(online)만 대상입니다. 현강생(live)은 복습용이라 제외 — 시청 기록은 둘 다 그대로 쌓입니다.
+  const onlineIds = new Set(students.filter((s) => s.student_type === "online").map((s) => s.id));
 
   // 강좌마다 최근 회차 몇 개만 골라 그 배정·시청 기록만 읽습니다.
   const recentIds = courseList.flatMap((c) => myLectures.filter((l) => l.course_id === c.id).slice(0, RECENT).map((l) => l.id));
@@ -64,7 +66,7 @@ export default async function AdminHome() {
       watchers.add(a.student_id);
       const p = percentOf(watched.get(`${a.student_id}:${l.id}`) ?? 0, l.duration_sec);
       sum += p; n += 1;
-      if (p < DONE) behind.add(a.student_id);
+      if (p < DONE && onlineIds.has(a.student_id)) behind.add(a.student_id);
     }
     const waiting = questionList.filter((q) => !q.answer && q.lecture_id && lids.has(q.lecture_id)).length;
     const latest = all[0] ?? null;

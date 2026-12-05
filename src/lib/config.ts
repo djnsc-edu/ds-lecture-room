@@ -7,6 +7,22 @@ export const SESSION_DAYS = 30;
 /** 이 비율 이상 보면 "시청 완료"로 봅니다. */
 export const COMPLETE_THRESHOLD = 0.9;
 
+/**
+ * 성적·과제·출석·수업일정 등 "학원 학사 기능"을 학생·관리자 화면에 보일지.
+ * 이 사이트는 온라인 강의에 집중하므로 기본 꺼짐. 코드·데이터는 지우지 않고 이 플래그로만 끈다.
+ */
+export const showAcademicFeatures = false;
+
+/** 공개 메인 화면 문구·대표 이미지. 운영자가 자유롭게 바꾸는 자리. */
+export const MAIN_HERO = {
+  /** 큰 문구 */
+  heading: "도성학원 온라인 강의",
+  /** 작은 설명 문구 */
+  sub: "서초·반포 소수정예 수업을 온라인으로.",
+  /** 대표 썸네일 경로(public/ 기준). 비우면 회색 칸으로 표시 */
+  image: "",
+};
+
 export function percentOf(watchedSec: number, durationSec: number) {
   if (!durationSec) return 0;
   return Math.min(100, Math.round((watchedSec / durationSec) * 100));

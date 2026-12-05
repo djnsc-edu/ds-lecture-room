@@ -122,6 +122,11 @@ export type Course = {
   sale_price: number | null;
   /** 기존 수강생용 무료 강좌 */
   is_free: boolean;
+  // ── 공개 온라인 강의 플랫폼 ──
+  /** 공개 메인·공개 상세에 노출 (is_published 와 별개: 공개 랜딩 노출 여부) */
+  is_public: boolean;
+  /** 강좌 포인트 색 (#RRGGBB). null 이면 브랜드색 */
+  accent_color: string | null;
   created_at: string;
 };
 

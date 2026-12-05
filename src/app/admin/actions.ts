@@ -225,6 +225,9 @@ function courseFields(formData: FormData) {
     price: Math.max(0, Math.round(num(formData.get("price"), 0))),
     sale_price: intOrNull("sale_price"),
     is_free: formData.get("is_free") === "on",
+    // 공개 온라인 플랫폼 — 공개 메인 노출 여부와 포인트 색
+    is_public: formData.get("is_public") === "on",
+    accent_color: /^#[0-9a-fA-F]{6}$/.test(String(formData.get("accent_color") ?? "")) ? String(formData.get("accent_color")) : null,
     sort_order: intOrNull("sort_order") ?? 0,
     // 현장 강의 시간표 — 요일 체크박스는 여러 값으로 옵니다
     days: formData.getAll("days").map(String).filter((d) => DAYS.includes(d)).join(",") || null,

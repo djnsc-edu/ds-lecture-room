@@ -304,6 +304,10 @@ function CourseFields({
         <input name="sale_price" inputMode="numeric" defaultValue={v(c?.sale_price)} placeholder="비우면 정가로 판매" />
       </div>
       <div className="field">
+        <label>강좌 포인트 색</label>
+        <input name="accent_color" type="color" defaultValue={c?.accent_color ?? "#9e1e32"} style={{ height: 40, padding: 2 }} />
+      </div>
+      <div className="field">
         <label>녹화 시청 기간(일)</label>
         <input name="period_days" type="number" min={1} defaultValue={c?.period_days ?? 90} />
       </div>
@@ -352,6 +356,9 @@ function CourseFields({
         </label>
         <label className="chk">
           <input type="checkbox" name="is_free" defaultChecked={c?.is_free ?? false} /> 무료 수강 (결제 없이 바로)
+        </label>
+        <label className="chk">
+          <input type="checkbox" name="is_public" defaultChecked={c?.is_public ?? false} /> 온라인 공개 (비로그인 메인에 노출)
         </label>
       </div>
     </>

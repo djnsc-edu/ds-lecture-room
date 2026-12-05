@@ -78,6 +78,9 @@ alter table courses add column if not exists room       text;   -- 강의실
 alter table courses add column if not exists price      int not null default 0;  -- 정가(원)
 alter table courses add column if not exists sale_price int;                     -- 할인가. 없으면 정가로 판매
 alter table courses add column if not exists is_free    boolean not null default false;  -- 기존 수강생용 무료 강좌
+-- 공개 온라인 강의 플랫폼 (2026-12). ds-admin 과 공유하는 DB라 컬럼은 추가만 한다.
+alter table courses add column if not exists is_public    boolean not null default false;  -- 공개 메인·공개 상세에 노출
+alter table courses add column if not exists accent_color text;                             -- 강좌 포인트 색 (#RRGGBB). null 이면 브랜드색
 
 -- 강의 (수업 녹화 1회차 = 1행) ----------------------------------------
 create table if not exists lectures (

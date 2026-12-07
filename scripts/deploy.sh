@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PROJECT="$(gcloud config get-value project 2>/dev/null)"
-REGION="asia-northeast3"          # 서울
+REGION="${REGION:-asia-northeast1}"  # 도쿄 (서울 asia-northeast3 은 커스텀 도메인 매핑 미지원)
 REPO="web"                        # Artifact Registry 저장소
 SERVICE="ds-lecture-room"
 TAG="$(date +%Y%m%d-%H%M%S)"

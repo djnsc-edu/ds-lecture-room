@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "../../SiteHeader";
 import { currentStudent } from "@/lib/student";
 import { db, type Attendance, type Course, type Lecture, type Material, type Session, type Task, type TaskSubmission } from "@/lib/supabase";
-import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, priceOf, won, showAcademicFeatures, COMPLETE_THRESHOLD } from "@/lib/config";
+import { daysLeft, fmtDate, fmtDateTime, materialHref, materialLabel, materialAction, materialLinkProps, priceOf, won, showAcademicFeatures, COMPLETE_THRESHOLD } from "@/lib/config";
 import { scheduleLine, scheduleText } from "@/lib/catalog";
 import { ATTENDANCE_LABEL, TASK_LABEL, taskState } from "@/lib/lms";
 import { startEnroll } from "../actions";
@@ -241,8 +241,8 @@ export default async function CourseDetail({
                   files.map((f) => (
                     <div key={f.id} className="lesson" style={{ gridTemplateColumns: "1fr auto" }}>
                       <span className="lesson-title">{f.title}</span>
-                      <a className="ghost-btn" href={materialHref(f)} target="_blank" rel="noreferrer">
-                        {materialLabel(f)} 열기
+                      <a className="ghost-btn" href={materialHref(f)} {...materialLinkProps(f)}>
+                        {materialLabel(f)} {materialAction(f)}
                       </a>
                     </div>
                   ))

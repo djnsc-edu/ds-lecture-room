@@ -2,7 +2,7 @@ import Link from "next/link";
 import Nav from "../Nav";
 import { addCourse, updateCourse, addMaterial, deleteMaterial } from "../actions";
 import { db, type Course, type Lecture, type Material, type Teacher } from "@/lib/supabase";
-import { materialHref, materialLabel, won } from "@/lib/config";
+import { materialHref, materialLabel, materialLinkProps, won } from "@/lib/config";
 import { CATEGORY_ORDER, WEEKDAYS, daysOf, scheduleLine, sortByCategory } from "@/lib/catalog";
 import { adminScope, courseInScope, requireAdmin, type Admin } from "@/lib/teacher";
 
@@ -121,7 +121,7 @@ export default async function AdminCourses() {
                     <div style={{ paddingTop: 10 }}>
                       {cFiles.map((f) => (
                         <div key={f.id} className="file-row">
-                          <a href={materialHref(f)} target="_blank" rel="noreferrer" className="btn-link">
+                          <a href={materialHref(f)} {...materialLinkProps(f)} className="btn-link">
                             <span className="tiny" style={{ marginRight: 6 }}>{f.section || "일반 자료"} · {materialLabel(f)}</span>
                             {f.title}
                           </a>

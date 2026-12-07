@@ -63,6 +63,22 @@ export function materialHref(m: { id: string; url: string; storage_path: string 
   return m.storage_path ? `/api/files/${m.id}` : m.url;
 }
 
+/** 자료 버튼 문구 — 올린 파일은 내려받기, 외부 링크는 새 탭으로 연다 */
+export function materialAction(m: { storage_path: string | null }) {
+  return m.storage_path ? "내려받기" : "열기 ↗";
+}
+
+/**
+ * 자료 링크에 붙일 속성.
+ * 올린 파일은 `/api/files/[id]` 가 attachment 로 내려보내므로 같은 탭에서 바로 받아지고(빈 탭을 남기지 않게 target 없음),
+ * 외부 링크는 새 탭으로 연다.
+ */
+export function materialLinkProps(m: { storage_path: string | null }) {
+  return m.storage_path
+    ? { download: true }
+    : { target: "_blank" as const, rel: "noreferrer" };
+}
+
 /** 자료 옆에 붙는 짧은 종류 표시 */
 export function materialLabel(m: { kind: string; storage_path: string | null; size_bytes?: number | null }) {
   if (m.kind === "link") return "링크";

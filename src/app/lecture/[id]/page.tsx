@@ -18,7 +18,7 @@ import {
   type QuizQuestion,
   type Teacher,
 } from "@/lib/supabase";
-import { COMPLETE_THRESHOLD, fmtClock, fmtDate, maskName, materialHref, materialLabel, percentOf } from "@/lib/config";
+import { COMPLETE_THRESHOLD, fmtClock, fmtDate, maskName, materialHref, materialLabel, materialAction, materialLinkProps, percentOf } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -214,11 +214,10 @@ export default async function LecturePage({
                       key={m.id}
                       className="kv material"
                       href={materialHref(m)}
-                      target="_blank"
-                      rel="noreferrer"
+                      {...materialLinkProps(m)}
                     >
                       <dt>{m.title}</dt>
-                      <dd>{materialLabel(m)} ↗</dd>
+                      <dd>{materialLabel(m)} · {materialAction(m)}</dd>
                     </a>
                   ))}
                 </div>

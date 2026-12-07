@@ -4,7 +4,7 @@ import SiteHeader from "../../../SiteHeader";
 import { currentStudent } from "@/lib/student";
 import { getSession } from "@/lib/session";
 import { db, type Course, type Lecture, type Material } from "@/lib/supabase";
-import { fmtDate, materialHref, materialLabel } from "@/lib/config";
+import { fmtDate, materialHref, materialLabel, materialAction, materialLinkProps } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -167,11 +167,11 @@ function FileRow({ m, open }: { m: Material; open: boolean }) {
         <span>{materialLabel(m)}</span>
         {m.created_at && (<><i className="dot" /><span>{fmtDate(m.created_at)}</span></>)}
       </span>
-      <span className="file-act">{open ? "열기 ↗" : "🔒"}</span>
+      <span className="file-act">{open ? materialAction(m) : "🔒"}</span>
     </>
   );
   return open ? (
-    <a className="file" href={materialHref(m)} target="_blank" rel="noreferrer">{inner}</a>
+    <a className="file" href={materialHref(m)} {...materialLinkProps(m)}>{inner}</a>
   ) : (
     <div className="file locked">{inner}</div>
   );

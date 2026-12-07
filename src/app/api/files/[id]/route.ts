@@ -43,7 +43,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new NextResponse(Buffer.from(opened.body), {
     headers: {
       "Content-Type": opened.contentType,
-      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(downloadName)}`,
+      // 자료는 내려받게 한다 — Supabase 서명 주소(`openFile` 의 download 옵션)와 같은 attachment 동작.
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(downloadName)}`,
       "Cache-Control": "private, no-store",
     },
   });

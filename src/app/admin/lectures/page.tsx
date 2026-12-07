@@ -18,7 +18,7 @@ import {
   type QuizQuestion,
   type Student,
 } from "@/lib/supabase";
-import { fmtDate, materialHref, materialLabel } from "@/lib/config";
+import { fmtDate, materialHref, materialLabel, materialLinkProps } from "@/lib/config";
 import { adminScope, courseInScope, lectureInScope, requireAdmin, visibleStudentIds } from "@/lib/teacher";
 
 export const dynamic = "force-dynamic";
@@ -319,7 +319,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
                     <div style={{ paddingTop: 10 }}>
                       {lFiles.map((f) => (
                         <div key={f.id} className="file-row">
-                          <a href={materialHref(f)} target="_blank" rel="noreferrer" className="btn-link">
+                          <a href={materialHref(f)} {...materialLinkProps(f)} className="btn-link">
                             <span className="tiny" style={{ marginRight: 6 }}>{materialLabel(f)}</span>
                             {f.title}
                           </a>

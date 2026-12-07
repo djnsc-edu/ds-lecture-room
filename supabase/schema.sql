@@ -402,3 +402,29 @@ alter table tasks            enable row level security;
 alter table task_submissions enable row level security;
 alter table exams            enable row level security;
 alter table exam_scores      enable row level security;
+
+-- ════════════════════════════════════════════════════════════════════
+--  7. 커뮤니티 (학생 자유게시판)
+-- ════════════════════════════════════════════════════════════════════
+
+create table if not exists posts (
+  id          uuid primary key default gen_random_uuid(),
+  student_id  uuid not null references students(id) on delete cascade,
+  title       text not null,
+  body        text not null,
+  pinned      boolean not null default false,  -- 상단 고정(관리자 moderation 용, 기본 꺼짐)
+  created_at  timestamptz not null default now()
+);
+create index if not exists posts_created_idx on posts (created_at);
+
+create table if not exists post_comments (
+  id          uuid primary key default gen_random_uuid(),
+  post_id     uuid not null references posts(id) on delete cascade,
+  student_id  uuid not null references students(id) on delete cascade,
+  body        text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists post_comments_post_idx on post_comments (post_id);
+
+alter table posts         enable row level security;
+alter table post_comments enable row level security;

@@ -355,3 +355,23 @@ export type Question = {
   answered_by: string | null;
   created_at: string;
 };
+
+/** 자유게시판 글 */
+export type Post = {
+  id: string;
+  student_id: string;
+  title: string;
+  body: string;
+  /** 상단 고정 (관리자 moderation). 기본 false */
+  pinned: boolean;
+  created_at: string;
+};
+
+/** 자유게시판 댓글 */
+export type PostComment = {
+  id: string;
+  post_id: string;
+  student_id: string;
+  body: string;
+  created_at: string;
+};

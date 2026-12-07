@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ACADEMY, showAcademicFeatures } from "@/lib/config";
 import { logout } from "./actions";
 
-export type HeaderTab = "home" | "courses" | "assignments" | "grades" | "notices" | "qna" | "orders" | null;
+export type HeaderTab = "home" | "courses" | "assignments" | "grades" | "notices" | "qna" | "community" | "orders" | null;
 
 /**
  * 학생 화면 공통 머리말.
@@ -42,6 +42,7 @@ export default function SiteHeader({
           {student && showAcademicFeatures && tab("grades", "/grades", "성적")}
           {tab("notices", "/notices", "공지")}
           {student && tab("qna", "/qna", "질문")}
+          {student && tab("community", "/community", "커뮤니티")}
           {student && tab("orders", "/orders", "결제내역")}
         </nav>
 

@@ -39,6 +39,8 @@ const TABLES = [
   "task_submissions",
   "exams",
   "exam_scores",
+  "posts",
+  "post_comments",
 ];
 
 /** 컬럼을 안 채우고 insert 했을 때 DB가 대신 넣어주던 기본값들 */
@@ -68,6 +70,8 @@ const DEFAULTS: Record<string, Row> = {
   task_submissions: { body: null, storage_path: null, file_name: null, size_bytes: null, score: null, feedback: null, graded_at: null, graded_by: null },
   exams: { exam_date: null, max_score: 100 },
   exam_scores: { note: null },
+  posts: { pinned: false },
+  post_comments: {},
 };
 
 /** created_at 처럼 now() 기본값이 걸려 있던 컬럼 */
@@ -91,6 +95,8 @@ const TIMESTAMPS: Record<string, string[]> = {
   task_submissions: ["submitted_at"],
   exams: ["created_at"],
   exam_scores: ["updated_at"],
+  posts: ["created_at"],
+  post_comments: ["created_at"],
 };
 
 // ── 파일 입출력 ────────────────────────────────────────────────────

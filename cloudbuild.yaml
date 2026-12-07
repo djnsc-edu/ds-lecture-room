@@ -1,0 +1,22 @@
+# Cloud Build — 로컬 Docker 없이 클라우드에서 이미지 빌드·푸시.
+# NEXT_PUBLIC_* 는 빌드 시점 인라인(공개값)이라 --substitutions 로 넘긴다.
+# 사용: scripts/deploy-cloud.sh 가 호출한다.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        docker build -t "$_IMAGE" \
+          --build-arg NEXT_PUBLIC_SUPABASE_URL="$_SUPABASE_URL" \
+          --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="$_ANON_KEY" \
+          --build-arg NEXT_PUBLIC_ACADEMY_NAME="$_ACADEMY" \
+          --build-arg NEXT_PUBLIC_PORTONE_STORE_ID="$_PORTONE_STORE" \
+          --build-arg NEXT_PUBLIC_PORTONE_CHANNEL_KEY="$_PORTONE_CHANNEL" \
+          .
+  - name: gcr.io/cloud-builders/docker
+    args: [push, "$_IMAGE"]
+images:
+  - "$_IMAGE"
+options:
+  logging: CLOUD_LOGGING_ONLY

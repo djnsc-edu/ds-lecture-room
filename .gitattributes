@@ -1,0 +1,5 @@
+# 셸 스크립트·Dockerfile 은 Linux(Cloud Build/Run)에서 실행되므로 LF 로 고정.
+# Windows 에서 CRLF 로 체크아웃되면 shebang/빌드가 깨집니다.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.mjs       text eol=lf
